@@ -1,0 +1,35 @@
+{
+  "name": "jankback",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Record someone playing your web game, then replay the same bug frame by frame.",
+  "keywords": [
+    "gamedev",
+    "debugging",
+    "replay",
+    "session-replay",
+    "phaser",
+    "threejs",
+    "html5-game",
+    "bug-report"
+  ],
+  "license": "MIT",
+  "author": "jackychenlu",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs --serve",
+    "test": "node --test --test-force-exit --test-timeout=60000 \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "esbuild": "^0.28.2",
+    "gl": "^10.0.0-rc.3",
+    "jsdom": "^31.3.0",
+    "phaser": "^4.3.0",
+    "three": "^0.188.0"
+  }
+}
