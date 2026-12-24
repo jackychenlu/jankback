@@ -37,6 +37,8 @@ describe('the bar while recording', () => {
     const { frames } = window.jankback.recorder
     key(page, 'keydown', 'F8')
     assert.equal(saved, undefined, 'asks first')
+    const leaving = () => !window.dispatchEvent(new window.Event('beforeunload', { cancelable: true }))
+    assert.equal(leaving(), true, 'the browser asks before the recording is lost')
     const shadow = window.document.querySelector('jankback-bar').shadowRoot
     const note = shadow.querySelector('textarea')
     page.trusted(note, 'keydown', { code: 'KeyA', key: 'a', composed: true }, 'KeyboardEvent')
@@ -45,6 +47,7 @@ describe('the bar while recording', () => {
     page.tick(500) // the game goes on, the recording does not
     key(page, 'keydown', 'F9')
     key(page, 'keydown', 'F8')
+    assert.equal(leaving(), false)
     const text = await new Promise((done) => { const r = new window.FileReader(); window.jankback.recorder.world.ours.add(r); r.readAsText(saved); const poll = () => (r.readyState === 2 ? done(r.result) : setTimeout(poll, 2)); poll() })
     const tape = JSON.parse(text)
     assert.match(page.file, /^jankback-\d{4}(-\d\d){5}\.json$/)

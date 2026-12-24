@@ -1273,18 +1273,22 @@
       const keep = make("button", text.saveFile);
       keep.title = "F8";
       const content = () => JSON.stringify({ ...tape, ...words.value.trim() && { note: words.value.trim() } });
+      const stay = (event) => event.preventDefault();
+      window.addEventListener("beforeunload", stay);
+      const done = (message) => {
+        window.removeEventListener("beforeunload", stay);
+        status.textContent = message;
+      };
       finish = () => {
         download(name, content());
-        status.textContent = text.saved(name);
+        done(text.saved(name));
       };
       keep.addEventListener("click", finish);
       const buttons = [keep];
       if (canShare(name)) {
         const share = make("button", text.share);
         share.addEventListener("click", () => {
-          navigator.share({ files: [asFile(name, content())] }).then(() => {
-            status.textContent = text.shared;
-          }, (error) => {
+          navigator.share({ files: [asFile(name, content())] }).then(() => done(text.shared), (error) => {
             if (error.name !== "AbortError") finish();
           });
         });
