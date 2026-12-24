@@ -177,6 +177,15 @@ describe('the player', () => {
     assert.equal(game.seen.length, before)
   })
 
+  test('lists every mark, and an error that repeats only once', async () => {
+    const many = [...Array.from({ length: 70 }, (_, i) => [i, 'mark', `m${i}`]), ...Array.from({ length: 90 }, (_, i) => [100 + i, 'error', 'x is null']), [200, 'mark', 'end']]
+    await page.window.jankback.player.take(JSON.stringify({ ...tape, marks: many }))
+    const lines = [...page.window.document.querySelectorAll('.moments button')].map((b) => b.textContent)
+    assert.equal(lines.length, 72)
+    assert.match(lines[70], /Error: x is null \(90×\)$/)
+    assert.match(lines[71], /Mark: end$/)
+  })
+
   test('files that are not recordings, and recordings that ask for another site', async () => {
     const problem = async (given) => { await page.window.jankback.player.take(given); return page.window.document.querySelector('.problem').textContent }
     assert.match(await problem('hello'), /not a recording/)

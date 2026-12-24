@@ -87,9 +87,9 @@ export function openPlayer(root) {
     const lost = h('div', { className: 'lost', hidden: true })
     const news = h('div')
     const goTo = (frame) => { session.pause(); run(session.seek(frame)) }
-    const moments = tape.marks.slice(0, 50).map(([frame, kind, note]) => h('li', {}, h('button', {
+    const moments = together(tape.marks).map(({ frame, kind, note, times }) => h('li', {}, h('button', {
       type: 'button', className: kind === 'error' ? 'bad' : '', onclick: () => goTo(frame + 1),
-      textContent: `${secondsAt(tape, frame + 1).toFixed(1)} s · ${kind === 'error' ? text.error : text.mark_}${note ? `: ${note}` : ''}`,
+      textContent: `${secondsAt(tape, frame + 1).toFixed(1)} s · ${kind === 'error' ? text.error : text.mark_}${note ? `: ${note}` : ''}${times > 1 ? ` (${times}×)` : ''}`,
     })))
     const side = h('aside', {},
       ...(tape.note ? [h('h3', { textContent: text.says }), h('blockquote', { textContent: tape.note.slice(0, NOTE_LENGTH) })] : []),
@@ -180,6 +180,17 @@ export function openPlayer(root) {
 }
 
 const shorten = (value) => (typeof value === 'number' ? String(Math.round(value * 1000) / 1000) : String(value ?? '–'))
+
+/** The same error in frame after frame is one line in the list, with how often it came. Everything else gets its own. */
+function together(marks) {
+  const list = []
+  for (const [frame, kind, note] of marks) {
+    const last = list.at(-1)
+    if (kind === 'error' && last?.kind === kind && last.note === note) last.times++
+    else list.push({ frame, kind, note, times: 1 })
+  }
+  return list
+}
 
 /** Bars for the timeline: from when to when each key or button was down. */
 export function heldKeys(tape) {
