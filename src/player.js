@@ -1,6 +1,6 @@
 // The page a developer uses: the game on top, the timeline under it, the differences beside it.
 import { Session } from './session.js'
-import { TapeError, readTape, secondsAt } from './tape.js'
+import { NOTE_LENGTH, TapeError, readTape, secondsAt } from './tape.js'
 import { isKey } from './input.js'
 import { pickText } from './text.js'
 import STYLE from './player.css'
@@ -34,7 +34,7 @@ export function openPlayer(root) {
   function welcome(problem = '', tape = null, page = tape?.page ?? '') {
     player.session?.close()
     player.session = null
-    const file = h('input', { type: 'file', accept: '.json,application/json', id: 'file', onchange: () => void takeFile(file.files[0]) })
+    const file = h('input', { type: 'file', accept: '.json,.txt,application/json,text/plain', id: 'file', onchange: () => void takeFile(file.files[0]) })
     const address = h('input', { type: 'text', id: 'page', value: page, spellcheck: false })
     main.className = 'welcome'
     main.replaceChildren(
@@ -85,7 +85,16 @@ export function openPlayer(root) {
     const lanes = h('div', { className: 'lanes', tabIndex: 0, role: 'slider', ariaLabel: text.title, ariaValueMin: 0, ariaValueMax: session.length })
     const head = h('div', { className: 'head' })
     const lost = h('div', { className: 'lost', hidden: true })
-    const side = h('aside')
+    const news = h('div')
+    const goTo = (frame) => { session.pause(); run(session.seek(frame)) }
+    const moments = tape.marks.slice(0, 50).map(([frame, kind, note]) => h('li', {}, h('button', {
+      type: 'button', className: kind === 'error' ? 'bad' : '', onclick: () => goTo(frame + 1),
+      textContent: `${secondsAt(tape, frame + 1).toFixed(1)} s · ${kind === 'error' ? text.error : text.mark_}${note ? `: ${note}` : ''}`,
+    })))
+    const side = h('aside', {},
+      ...(tape.note ? [h('h3', { textContent: text.says }), h('blockquote', { textContent: tape.note.slice(0, NOTE_LENGTH) })] : []),
+      ...(moments.length ? [h('h3', { textContent: text.moments }), h('ul', { className: 'moments' }, ...moments)] : []),
+      news)
     main.className = 'player'
     main.replaceChildren(
       h('div', { className: 'view' }, h('div', { className: 'frame' }, stage, old), pictureNote),
@@ -140,9 +149,9 @@ export function openPlayer(root) {
       lost.hidden = !report || report.driftedAt === null
       if (!lost.hidden) lost.style.left = `${(report.driftedAt / session.length) * 100}%`
       const live = isPicture ? null : session.replay
-      const news = report && JSON.stringify([report, live?.was, live?.sample?.watch])
-      if (report && news !== shownNews) side.replaceChildren(...findings(report, live)) // untouched when nothing changed, so that text can be selected
-      shownNews = news
+      const latest = report && JSON.stringify([report, live?.was, live?.sample?.watch])
+      if (report && latest !== shownNews) news.replaceChildren(...findings(report, live)) // untouched when nothing changed, so that text can be selected
+      shownNews = latest
     }
 
     function findings(report, live) {

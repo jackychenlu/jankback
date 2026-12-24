@@ -24,6 +24,10 @@ aside { overflow-wrap: anywhere; font-size: 14px; }
 aside h2 { font-size: 16px; line-height: 1.35; margin: 0 0 8px; }
 aside h3 { font-size: 14px; margin: 18px 0 4px; }
 aside p { margin: 0 0 8px; color: var(--quiet); }
+aside h3:first-child { margin-top: 0; }
+blockquote { margin: 0 0 16px; padding: 8px 12px; border-left: 3px solid var(--input); background: var(--panel); white-space: pre-wrap; font-size: 15px; }
+aside .moments { list-style: none; padding: 0; margin-bottom: 18px; display: grid; gap: 4px; max-height: 240px; overflow: auto; }
+.moments button { width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; padding: 4px 10px; }
 aside ul { margin: 0; padding-left: 18px; }
 .bad { color: var(--bad); }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }

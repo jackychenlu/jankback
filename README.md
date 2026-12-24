@@ -23,10 +23,13 @@ Without `?jankback=record` in the address it changes nothing, so it can stay in 
 
 ## Use
 
-**The tester** opens the game with `?jankback=record`, plays, presses **It broke!** (or F9) when something goes wrong, and **Save** (or F8). They send you the file.
+**The tester** opens the game with `?jankback=record`, plays, presses **It broke!** (or F9) when something goes wrong, and **Save** (or F8). They can write what went wrong in their own words, then save the file and send it to you. On phones that can share files, **Send it…** opens the share menu.
+
+For a build that only testers get, `<script src="jankback.js" data-record></script>` records every time, without `?jankback=record`.
 
 **You** open `jankback.html` next to your game, on a local web server, and drop the file on it.
 
+- What the tester wrote is at the top of the list on the side, with every mark and error under it. Press one to go there.
 - Play at 0.1× to 4×, or step one frame at a time (← →, with Shift ten frames).
 - The timeline shows which keys were down, marks, errors, slow frames, and when files arrived.
 - Going back runs the game again from the start. The last 120 frames are kept as pictures, so small steps back are instant.
@@ -71,7 +74,7 @@ Some things do not work in a replay at all: text typed into boxes (see below), a
 
 Plain JSON, so you can read it. Teacup Rush, the Phaser example, takes about 15 KB for 7 seconds; a lot of pointer movement takes more.
 
-- **In it:** keys, pointer, touches, wheel, gamepad, frame times, names and sizes of loaded files, browser name and version, language, time zone, window size, error messages, your watched values, and the page's name with its `?query`.
+- **In it:** what the tester wrote, keys, pointer, touches, wheel, gamepad, frame times, names and sizes of loaded files, browser name and version, language, time zone, window size, error messages, your watched values, and the page's name with its `?query`.
 - **Not in it:** the screen, sound, the text typed into text boxes, passwords, cookies, and file contents.
 - **Saved games** (`localStorage`) are left out, and the player mentions it. To include them, write `<script src="jankback.js" data-storage>`. Look at what your game keeps there first.
 
@@ -98,7 +101,7 @@ This is a first version. **No person has tried it by hand, and it has not run in
 |---|---|
 | Phaser 4.3 (WebGL and canvas) and three.js 0.188 (WebGL 2) | Two small games with a bug each, recorded with uneven frames and slow files. Every frame of the replay had the same pixels as the recording |
 | Clocks, timers, random numbers, file races, keys, pointer, touch, wheel, errors | Small test pages |
-| Gamepad, sound clock, pointer lock, losing focus | Against stand-ins, not real devices |
+| Gamepad, share menu, sound clock, pointer lock, losing focus | Against stand-ins, not real devices |
 | The player page | Buttons, timeline and text. The picture above was laid out without a browser, so its look there may differ |
 
 The tests run in Node with [jsdom](https://github.com/jsdom/jsdom), with real WebGL on the CPU. Not tried: Chrome, Firefox and Safari, phones, real sound, engines other than these two, Phaser 3, and physics engines that use WebAssembly.

@@ -9,8 +9,10 @@
 //   reads     answers that change over time: { name: [frame, value, frame, value, …] }
 //   watches   the same shape, for the values the game's author chose with jankback.watch
 //   marks     [frame, 'mark' | 'error', text]
+//   note      what the tester wrote about it, if anything
 
 export const VERSION = 1
+export const NOTE_LENGTH = 1000
 export const FRAME_NAME = 'jankback-replay' // tells the game's page that it is inside the player
 
 export const runs = (list) => {
@@ -51,6 +53,7 @@ export function readTape(text) {
   const frames = tape.randoms.reduce((sum, n, i) => sum + (i % 2 ? n : 0), 0) // counted before unpacking: a bad file could ask for billions
   if (frames !== tape.times.length || tape.draws.split(' ').length !== tape.times.length) throw new TapeError('damaged')
   for (const name of ['reads', 'watches', 'env']) if (!tape[name] || typeof tape[name] !== 'object') throw new TapeError('damaged')
+  if (tape.note !== undefined && typeof tape.note !== 'string') throw new TapeError('damaged')
   return tape
 }
 
