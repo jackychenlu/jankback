@@ -1569,11 +1569,11 @@
         session.pause();
         run(session.seek(frame));
       };
-      const moments = tape.marks.slice(0, 50).map(([frame, kind, note]) => h2("li", {}, h2("button", {
+      const moments = together(tape.marks).map(({ frame, kind, note, times }) => h2("li", {}, h2("button", {
         type: "button",
         className: kind === "error" ? "bad" : "",
         onclick: () => goTo(frame + 1),
-        textContent: `${secondsAt(tape, frame + 1).toFixed(1)} s \xB7 ${kind === "error" ? text.error : text.mark_}${note ? `: ${note}` : ""}`
+        textContent: `${secondsAt(tape, frame + 1).toFixed(1)} s \xB7 ${kind === "error" ? text.error : text.mark_}${note ? `: ${note}` : ""}${times > 1 ? ` (${times}\xD7)` : ""}`
       })));
       const side = h2(
         "aside",
@@ -1693,6 +1693,15 @@
     }
   }
   var shorten = (value) => typeof value === "number" ? String(Math.round(value * 1e3) / 1e3) : String(value ?? "\u2013");
+  function together(marks) {
+    const list = [];
+    for (const [frame, kind, note] of marks) {
+      const last = list.at(-1);
+      if (kind === "error" && last?.kind === kind && last.note === note) last.times++;
+      else list.push({ frame, kind, note, times: 1 });
+    }
+    return list;
+  }
   function heldKeys(tape) {
     const lanes = /* @__PURE__ */ new Map();
     const down = /* @__PURE__ */ new Map();
