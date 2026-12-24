@@ -633,6 +633,7 @@
 
   // src/tape.js
   var VERSION = 1;
+  var NOTE_LENGTH = 1e3;
   var FRAME_NAME = "jankback-replay";
   var runs = (list) => {
     const out = [];
@@ -674,6 +675,7 @@
     const frames = tape.randoms.reduce((sum, n, i) => sum + (i % 2 ? n : 0), 0);
     if (frames !== tape.times.length || tape.draws.split(" ").length !== tape.times.length) throw new TapeError("damaged");
     for (const name of ["reads", "watches", "env"]) if (!tape[name] || typeof tape[name] !== "object") throw new TapeError("damaged");
+    if (tape.note !== void 0 && typeof tape.note !== "string") throw new TapeError("damaged");
     return tape;
   }
   var TapeError = class extends Error {
@@ -1081,6 +1083,10 @@
     marked: "Noted",
     save: "Save",
     saved: (file) => `Saved ${file}. Send this file to the developer.`,
+    what: "What went wrong? What did you expect?",
+    saveFile: "Save the file",
+    share: "Send it\u2026",
+    shared: "Sent. Thank you!",
     privacy: "Records your keys, pointer, touches and gamepad, and when each frame ran. Not your screen, your sound, or text you type into boxes.",
     // the player page
     title: "jankback",
@@ -1136,6 +1142,8 @@
     again: "happened again at the same frame",
     notAgain: "did not happen this time",
     fresh: "new, not in the recording",
+    says: "The tester says",
+    moments: "Go to",
     watches: "Watched values",
     was: "Recorded",
     now: "Now",
@@ -1149,6 +1157,10 @@
     marked: "\u8A18\u4E0B\u4E86",
     save: "\u5B58\u6A94",
     saved: (file) => `\u5DF2\u5B58\u6210 ${file}\uFF0C\u628A\u9019\u500B\u6A94\u6848\u50B3\u7D66\u958B\u767C\u8005\u3002`,
+    what: "\u51FA\u4E86\u4EC0\u9EBC\u554F\u984C\uFF1F\u4F60\u539F\u672C\u4EE5\u70BA\u6703\u600E\u6A23\uFF1F",
+    saveFile: "\u5B58\u6210\u6A94\u6848",
+    share: "\u50B3\u51FA\u53BB\u2026",
+    shared: "\u50B3\u51FA\u53BB\u4E86\uFF0C\u8B1D\u8B1D\uFF01",
     privacy: "\u6703\u8A18\u9304\u4F60\u7684\u6309\u9375\u3001\u6E38\u6A19\u3001\u89F8\u63A7\u3001\u624B\u628A\uFF0C\u4EE5\u53CA\u6BCF\u4E00\u683C\u756B\u9762\u57F7\u884C\u7684\u6642\u9593\u3002\u4E0D\u6703\u8A18\u9304\u756B\u9762\u3001\u8072\u97F3\uFF0C\u6216\u4F60\u5728\u8F38\u5165\u6846\u88E1\u6253\u7684\u5B57\u3002",
     title: "jankback",
     open: "\u628A\u9304\u88FD\u6A94\u62D6\u5230\u9019\u88E1\uFF0C\u6216\u9078\u64C7\u6A94\u6848",
@@ -1203,6 +1215,8 @@
     again: "\u5728\u540C\u4E00\u683C\u518D\u6B21\u767C\u751F",
     notAgain: "\u9019\u6B21\u6C92\u6709\u767C\u751F",
     fresh: "\u65B0\u7684\u932F\u8AA4\uFF0C\u9304\u88FD\u6642\u6C92\u6709",
+    says: "\u6E2C\u8A66\u8005\u8AAA",
+    moments: "\u8DF3\u5230",
     watches: "\u76E3\u770B\u7684\u6578\u503C",
     was: "\u9304\u88FD\u6642",
     now: "\u73FE\u5728",
@@ -1219,6 +1233,10 @@
   button { font: inherit; color: inherit; background: #3a3f48; border: 0; border-radius: 6px; padding: 6px 12px; min-height: 32px; cursor: pointer; }
   button:first-of-type { background: #b3372b; }
   button:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 2px; }
+  textarea { font: inherit; color: inherit; background: #0f1013; border: 1px solid #5a606b; border-radius: 6px; padding: 8px; width: 100%; height: 72px; resize: vertical; box-sizing: border-box; }
+  .ask { flex-wrap: wrap; padding: 12px; width: 340px; }
+  .ask label, .ask span { flex: 1 1 100%; }
+  textarea:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 1px; }
   span { font-variant-numeric: tabular-nums; }
 `;
   function showOverlay(recorder, host2, download = downloadFile) {
@@ -1237,18 +1255,45 @@
     root.append(make("style", STYLE), bar);
     let note = 0;
     const onMark = () => {
+      if (!recorder.running) return;
       recorder.mark();
       status.textContent = text.marked;
       note = recorder.seconds + 1;
     };
+    let finish;
     const onSave = () => {
-      if (!recorder.running) return;
+      if (!recorder.running) return void finish?.();
       const tape = recorder.stop();
-      const file = `jankback-${tape.made.slice(0, 19).replace(/[T:]/g, "-")}.json`;
-      download(file, JSON.stringify(tape));
-      mark.remove();
-      save.remove();
-      status.textContent = text.saved(file);
+      const name = `jankback-${tape.made.slice(0, 19).replace(/[T:]/g, "-")}.json`;
+      const words = make("textarea");
+      words.maxLength = NOTE_LENGTH;
+      words.id = "note";
+      const label = make("label", text.what);
+      label.htmlFor = "note";
+      const keep = make("button", text.saveFile);
+      keep.title = "F8";
+      const content = () => JSON.stringify({ ...tape, ...words.value.trim() && { note: words.value.trim() } });
+      finish = () => {
+        download(name, content());
+        status.textContent = text.saved(name);
+      };
+      keep.addEventListener("click", finish);
+      const buttons = [keep];
+      if (canShare(name)) {
+        const share = make("button", text.share);
+        share.addEventListener("click", () => {
+          navigator.share({ files: [asFile(name, content())] }).then(() => {
+            status.textContent = text.shared;
+          }, (error) => {
+            if (error.name !== "AbortError") finish();
+          });
+        });
+        buttons.unshift(share);
+      }
+      status.textContent = "";
+      bar.className = "ask";
+      bar.replaceChildren(label, words, ...buttons, status);
+      words.focus();
     };
     mark.addEventListener("click", onMark);
     save.addEventListener("click", onSave);
@@ -1262,6 +1307,14 @@
     if (document.body) place();
     else document.addEventListener("DOMContentLoaded", place, { once: true });
     return { onMark, onSave };
+  }
+  var asFile = (name, content) => new File([content], name.replace(/json$/, "txt"), { type: "text/plain" });
+  function canShare(name) {
+    try {
+      return Boolean(navigator.canShare?.({ files: [asFile(name, "{}")] }));
+    } catch {
+      return false;
+    }
   }
   function downloadFile(name, content) {
     const link = native.createElement.call(document, "a");
@@ -1404,7 +1457,7 @@
   };
 
   // src/player.css
-  var player_default = ':root { color-scheme: dark; --ground: #16181c; --panel: #1e2126; --line: #343941; --ink: #ece8df; --quiet: #a5a49d; --input: #7fb3d5; --time: #6f7681; --load: #8fbf8f; --bad: #ef8a6f; }\n* { box-sizing: border-box; }\n[hidden] { display: none !important; }\nbody { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.5 system-ui, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }\nbutton, select, input { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; min-height: 36px; }\nbutton { cursor: pointer; white-space: nowrap; }\nbutton:hover:not(:disabled) { border-color: var(--quiet); }\nbutton:disabled { opacity: .4; cursor: default; }\n:focus-visible { outline: 2px solid var(--input); outline-offset: 2px; }\n.welcome { max-width: 520px; margin: 12vh auto; padding: 0 20px; }\n.welcome h1 { font-size: 28px; margin: 0 0 8px; }\n.welcome input[type=file] { width: 100%; padding: 28px 16px; border-style: dashed; height: auto; }\n.welcome form { display: grid; gap: 6px; margin-top: 20px; }\n.problem { color: var(--bad); }\n.player { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; padding: 16px; }\n.view { min-width: 0; }\n.frame { position: relative; display: grid; justify-items: center; }\n.stage { overflow: hidden; background: #000; max-width: 100%; }\n.stage iframe { border: 0; display: block; transform-origin: 0 0; pointer-events: none; }\n.old { position: absolute; inset: 0; display: grid; place-items: center; background: var(--ground); }\n.old canvas { max-width: 100%; max-height: 100%; }\n.picture-note { color: var(--quiet); text-align: center; }\naside { overflow-wrap: anywhere; font-size: 14px; }\naside h2 { font-size: 16px; line-height: 1.35; margin: 0 0 8px; }\naside h3 { font-size: 14px; margin: 18px 0 4px; }\naside p { margin: 0 0 8px; color: var(--quiet); }\naside ul { margin: 0; padding-left: 18px; }\n.bad { color: var(--bad); }\ntable { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }\nth, td { text-align: left; font-weight: 400; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }\nth { color: var(--quiet); }\n.desk { grid-column: 1 / -1; }\n.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }\n.play { min-width: 72px; background: var(--ink); color: var(--ground); }\n.where { font-variant-numeric: tabular-nums; }\n.another { margin-left: auto; }\n.lanes { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 3px 8px; cursor: pointer; touch-action: none; user-select: none; }\n.lanes span { color: var(--quiet); font-size: 12px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.lanes svg { width: 100%; height: 20px; background: var(--panel); display: block; }\n.input rect { fill: var(--input); }\n.time path { fill: var(--time); }\n.loads rect { fill: var(--load); }\n.marks rect { fill: var(--ink); }\n.marks .error { fill: var(--bad); }\n.track { position: absolute; inset: 0 0 0 104px; pointer-events: none; }\n.head { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); }\n.lost { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, #ef8a6f44 0 4px, transparent 4px 9px); border-left: 1px solid var(--bad); }\n@media (max-width: 760px) { .player { grid-template-columns: minmax(0, 1fr); } .desk { order: 2; } aside { order: 3; } }\n';
+  var player_default = ':root { color-scheme: dark; --ground: #16181c; --panel: #1e2126; --line: #343941; --ink: #ece8df; --quiet: #a5a49d; --input: #7fb3d5; --time: #6f7681; --load: #8fbf8f; --bad: #ef8a6f; }\n* { box-sizing: border-box; }\n[hidden] { display: none !important; }\nbody { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.5 system-ui, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }\nbutton, select, input { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; min-height: 36px; }\nbutton { cursor: pointer; white-space: nowrap; }\nbutton:hover:not(:disabled) { border-color: var(--quiet); }\nbutton:disabled { opacity: .4; cursor: default; }\n:focus-visible { outline: 2px solid var(--input); outline-offset: 2px; }\n.welcome { max-width: 520px; margin: 12vh auto; padding: 0 20px; }\n.welcome h1 { font-size: 28px; margin: 0 0 8px; }\n.welcome input[type=file] { width: 100%; padding: 28px 16px; border-style: dashed; height: auto; }\n.welcome form { display: grid; gap: 6px; margin-top: 20px; }\n.problem { color: var(--bad); }\n.player { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; padding: 16px; }\n.view { min-width: 0; }\n.frame { position: relative; display: grid; justify-items: center; }\n.stage { overflow: hidden; background: #000; max-width: 100%; }\n.stage iframe { border: 0; display: block; transform-origin: 0 0; pointer-events: none; }\n.old { position: absolute; inset: 0; display: grid; place-items: center; background: var(--ground); }\n.old canvas { max-width: 100%; max-height: 100%; }\n.picture-note { color: var(--quiet); text-align: center; }\naside { overflow-wrap: anywhere; font-size: 14px; }\naside h2 { font-size: 16px; line-height: 1.35; margin: 0 0 8px; }\naside h3 { font-size: 14px; margin: 18px 0 4px; }\naside p { margin: 0 0 8px; color: var(--quiet); }\naside h3:first-child { margin-top: 0; }\nblockquote { margin: 0 0 16px; padding: 8px 12px; border-left: 3px solid var(--input); background: var(--panel); white-space: pre-wrap; font-size: 15px; }\naside .moments { list-style: none; padding: 0; margin-bottom: 18px; display: grid; gap: 4px; max-height: 240px; overflow: auto; }\n.moments button { width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; padding: 4px 10px; }\naside ul { margin: 0; padding-left: 18px; }\n.bad { color: var(--bad); }\ntable { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }\nth, td { text-align: left; font-weight: 400; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }\nth { color: var(--quiet); }\n.desk { grid-column: 1 / -1; }\n.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }\n.play { min-width: 72px; background: var(--ink); color: var(--ground); }\n.where { font-variant-numeric: tabular-nums; }\n.another { margin-left: auto; }\n.lanes { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 3px 8px; cursor: pointer; touch-action: none; user-select: none; }\n.lanes span { color: var(--quiet); font-size: 12px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.lanes svg { width: 100%; height: 20px; background: var(--panel); display: block; }\n.input rect { fill: var(--input); }\n.time path { fill: var(--time); }\n.loads rect { fill: var(--load); }\n.marks rect { fill: var(--ink); }\n.marks .error { fill: var(--bad); }\n.track { position: absolute; inset: 0 0 0 104px; pointer-events: none; }\n.head { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); }\n.lost { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, #ef8a6f44 0 4px, transparent 4px 9px); border-left: 1px solid var(--bad); }\n@media (max-width: 760px) { .player { grid-template-columns: minmax(0, 1fr); } .desk { order: 2; } aside { order: 3; } }\n';
 
   // src/player.js
   var SVG = "http://www.w3.org/2000/svg";
@@ -1441,7 +1494,7 @@
     function welcome(problem = "", tape = null, page = tape?.page ?? "") {
       player.session?.close();
       player.session = null;
-      const file = h2("input", { type: "file", accept: ".json,application/json", id: "file", onchange: () => void takeFile(file.files[0]) });
+      const file = h2("input", { type: "file", accept: ".json,.txt,application/json,text/plain", id: "file", onchange: () => void takeFile(file.files[0]) });
       const address = h2("input", { type: "text", id: "page", value: page, spellcheck: false });
       main.className = "welcome";
       main.replaceChildren(
@@ -1507,7 +1560,24 @@
       const lanes = h2("div", { className: "lanes", tabIndex: 0, role: "slider", ariaLabel: text.title, ariaValueMin: 0, ariaValueMax: session.length });
       const head = h2("div", { className: "head" });
       const lost = h2("div", { className: "lost", hidden: true });
-      const side = h2("aside");
+      const news = h2("div");
+      const goTo = (frame) => {
+        session.pause();
+        run(session.seek(frame));
+      };
+      const moments = tape.marks.slice(0, 50).map(([frame, kind, note]) => h2("li", {}, h2("button", {
+        type: "button",
+        className: kind === "error" ? "bad" : "",
+        onclick: () => goTo(frame + 1),
+        textContent: `${secondsAt(tape, frame + 1).toFixed(1)} s \xB7 ${kind === "error" ? text.error : text.mark_}${note ? `: ${note}` : ""}`
+      })));
+      const side = h2(
+        "aside",
+        {},
+        ...tape.note ? [h2("h3", { textContent: text.says }), h2("blockquote", { textContent: tape.note.slice(0, NOTE_LENGTH) })] : [],
+        ...moments.length ? [h2("h3", { textContent: text.moments }), h2("ul", { className: "moments" }, ...moments)] : [],
+        news
+      );
       main.className = "player";
       main.replaceChildren(
         h2("div", { className: "view" }, h2("div", { className: "frame" }, stage, old), pictureNote),
@@ -1586,9 +1656,9 @@
         lost.hidden = !report || report.driftedAt === null;
         if (!lost.hidden) lost.style.left = `${report.driftedAt / session.length * 100}%`;
         const live = isPicture ? null : session.replay;
-        const news = report && JSON.stringify([report, live?.was, live?.sample?.watch]);
-        if (report && news !== shownNews) side.replaceChildren(...findings(report, live));
-        shownNews = news;
+        const latest = report && JSON.stringify([report, live?.was, live?.sample?.watch]);
+        if (report && latest !== shownNews) news.replaceChildren(...findings(report, live));
+        shownNews = latest;
       }
       function findings(report, live) {
         const list = (items) => h2("ul", {}, ...items.map((item) => h2("li", { textContent: item })));
@@ -1690,8 +1760,11 @@
     const box = document.createElement("jankback-bar");
     let keys;
     const isOwn = (event) => {
-      if (event.composedPath().includes(box)) return true;
-      if (event.code !== "F8" && event.code !== "F9") return false;
+      if (event.code !== "F8" && event.code !== "F9") {
+        if (!event.composedPath().includes(box)) return false;
+        if (isKey(event.type)) event.stopImmediatePropagation();
+        return true;
+      }
       event.stopImmediatePropagation();
       if (event.type === "keydown" && !event.repeat) keys[event.code === "F9" ? "onMark" : "onSave"]();
       return true;

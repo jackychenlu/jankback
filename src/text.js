@@ -1,6 +1,7 @@
 const en = {
   // on the game's page
   recording: 'Recording', mark: 'It broke!', marked: 'Noted', save: 'Save', saved: (file) => `Saved ${file}. Send this file to the developer.`,
+  what: 'What went wrong? What did you expect?', saveFile: 'Save the file', share: 'Send it…', shared: 'Sent. Thank you!',
   privacy: 'Records your keys, pointer, touches and gamepad, and when each frame ran. Not your screen, your sound, or text you type into boxes.',
   // the player page
   title: 'jankback', open: 'Drop a recording here, or choose a file', choose: 'Choose a file', page: 'Game page', load: 'Open', another: 'Another recording',
@@ -35,6 +36,7 @@ const en = {
   differs: { browser: 'Browser', language: 'Language', zone: 'Time zone' },
   noDrawing: 'Different graphics card: drawing is not compared, everything else is',
   errors: 'Errors', again: 'happened again at the same frame', notAgain: 'did not happen this time', fresh: 'new, not in the recording',
+  says: 'The tester says', moments: 'Go to',
   watches: 'Watched values', was: 'Recorded', now: 'Now',
   bad: { 'not-json': 'This file is not a recording.', 'not-a-tape': 'This file is not a jankback recording.', version: 'This recording is from another version of jankback.', damaged: 'This recording is damaged.', file: 'Open this page through a local web server. Browsers do not let a page opened from the disk look into another one.', page: 'The game page must be on the same site as this player.', 'no-game': 'That page opened, but jankback is not on it. Is the script tag there, and is this the right page?' },
   mark_: 'Mark', error: 'Error',
@@ -42,6 +44,7 @@ const en = {
 
 const zh = {
   recording: '錄製中', mark: '壞掉了！', marked: '記下了', save: '存檔', saved: (file) => `已存成 ${file}，把這個檔案傳給開發者。`,
+  what: '出了什麼問題？你原本以為會怎樣？', saveFile: '存成檔案', share: '傳出去…', shared: '傳出去了，謝謝！',
   privacy: '會記錄你的按鍵、游標、觸控、手把，以及每一格畫面執行的時間。不會記錄畫面、聲音，或你在輸入框裡打的字。',
   title: 'jankback', open: '把錄製檔拖到這裡，或選擇檔案', choose: '選擇檔案', page: '遊戲頁面', load: '開啟', another: '換一個錄製檔',
   play: '播放', pause: '暫停', back: '退一格', next: '進一格', speed: '速度', nextMark: '下一個標記',
@@ -75,6 +78,7 @@ const zh = {
   differs: { browser: '瀏覽器', language: '語言', zone: '時區' },
   noDrawing: '顯示卡不同：不比對繪圖，其他項目照常比對',
   errors: '錯誤', again: '在同一格再次發生', notAgain: '這次沒有發生', fresh: '新的錯誤，錄製時沒有',
+  says: '測試者說', moments: '跳到',
   watches: '監看的數值', was: '錄製時', now: '現在',
   bad: { 'not-json': '這個檔案不是錄製檔。', 'not-a-tape': '這個檔案不是 jankback 的錄製檔。', version: '這個錄製檔來自不同版本的 jankback。', damaged: '這個錄製檔已損壞。', file: '請透過本機網頁伺服器開啟這個頁面。直接從硬碟開啟時，瀏覽器不允許頁面讀取另一個頁面。', page: '遊戲頁面必須和這個播放器在同一個網站。', 'no-game': '頁面開了，但上面沒有 jankback。script 標籤加了嗎？頁面對嗎？' },
   mark_: '標記', error: '錯誤',

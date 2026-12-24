@@ -3,6 +3,7 @@ import { Recorder } from './record.js'
 import { Replay } from './replay.js'
 import { showOverlay } from './overlay.js'
 import { openPlayer } from './player.js'
+import { isKey } from './input.js'
 import { FRAME_NAME } from './tape.js'
 
 const script = document.currentScript
@@ -23,8 +24,11 @@ if ('player' in settings) {
   const box = document.createElement('jankback-bar')
   let keys
   const isOwn = (event) => {
-    if (event.composedPath().includes(box)) return true
-    if (event.code !== 'F8' && event.code !== 'F9') return false
+    if (event.code !== 'F8' && event.code !== 'F9') {
+      if (!event.composedPath().includes(box)) return false
+      if (isKey(event.type)) event.stopImmediatePropagation() // a note is typed to us, not to the game
+      return true
+    }
     event.stopImmediatePropagation()
     if (event.type === 'keydown' && !event.repeat) keys[event.code === 'F9' ? 'onMark' : 'onSave']()
     return true
